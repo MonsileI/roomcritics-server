@@ -35,3 +35,12 @@ out/
 
 ### VS Code ###
 .vscode/
+<<<<<<< HEAD
+=======
+
+### Local & Secrets ###
+src/main/resources/application.properties
+application-local.properties
+application-local.yml
+.env
+>>>>>>> fe8944b (chore: ignore application.properties)
