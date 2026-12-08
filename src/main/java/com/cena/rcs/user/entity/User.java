@@ -34,6 +34,8 @@ public class User {
     @Column(nullable = false, length = 50)
     private String name;
 
+    @Column(nullable = false, length = 50)
+    private String birth;
 
     @Column(nullable = false, length = 50)
     private String nickName;
@@ -46,11 +48,12 @@ public class User {
     private LocalDateTime createdAt;
 
     @Builder
-    public User(String email, String password, String name,String nickName, Boolean gender, LocalDateTime createdAt) {
+    public User(String email, String password, String birth, String name,String nickName, Boolean gender, LocalDateTime createdAt) {
         this.email = email;
         this.password = password;
         this.name = name;
         this.nickName = nickName;
+        this.birth = birth;
         this.gender = gender;
         this.createdAt = createdAt;
     }
