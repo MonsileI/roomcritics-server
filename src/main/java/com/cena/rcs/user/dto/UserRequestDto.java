@@ -27,6 +27,11 @@ public class UserRequestDto {
     @Size(min = 8, max = 20, message = "비밀번호는 8자 이상 20자 이하로 입력해주세요.")
     private String password;
 
+    @Schema(description = "생년월일", example = "1894-04-23")
+    @NotBlank(message = "생년월일은 필수 입력 값입니다.")
+    @Size(min = 8, max = 20, message = "유효하지 않은 값입니다.")
+    private String birth;
+
     @Schema(description = "사용자 이름", example = "홍길동")
     @NotBlank(message = "이름은 필수 입력 값입니다.")
     private String name;

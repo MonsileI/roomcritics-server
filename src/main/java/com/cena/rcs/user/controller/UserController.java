@@ -10,7 +10,9 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.validation.FieldError;
 
 @Tag(name = "User API", description = "사용자 관리(회원가입, 로그인, 조회, 수정, 삭제) API")
 @RestController
@@ -32,6 +34,20 @@ public class UserController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<String> handleValidationException(MethodArgumentNotValidException ex) {
+        String message = ex.getBindingResult().getFieldErrors().stream()
+                .findFirst()
+                .map(FieldError::getDefaultMessage)
+                .orElse("입력값이 올바르지 않습니다.");
+        return ResponseEntity.badRequest().body(message);
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<String> handleIllegalArgumentException(IllegalArgumentException ex) {
+        return ResponseEntity.badRequest().body(ex.getMessage());
+    }
+
     @Operation(summary = "로그인", description = "이메일과 비밀번호로 로그인하여 Access/Refresh 토큰을 발급받습니다.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "로그인 성공"),
@@ -43,10 +59,34 @@ public class UserController {
         LoginResponseDto response = userService.login(requestDto);
         return ResponseEntity.ok(response);
     }
+
+    @Operation(summary = "로그아웃", description = "토큰값을 기준으로 로그아웃을 합니다.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "로그인 성공"),
+            @ApiResponse(responseCode = "400", description = "이메일 또는 비밀번호 불일치")
+    })
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(
+            @Valid @RequestBody LogoutRequestDto requestDto) {
+        userService.logout(requestDto);
+        return ResponseEntity.ok().build();
+    }
     @Operation(summary = "토큰 재발급", description = "Refresh Token으로 새로운 토큰을 발급받습니다.")
     @PostMapping("/reissue")
     public ResponseEntity<LoginResponseDto> reissue(@RequestBody ReissueRequestDto requestDto) {
         LoginResponseDto response = userService.reissue(requestDto.getRefreshToken());
+        return ResponseEntity.ok(response);
+    }
+
+    @Operation(summary = "회원정보보기", description = "access token 기반으로 유저 정보를 확인합니다.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "로그인 성공"),
+            @ApiResponse(responseCode = "400", description = "이메일 또는 비밀번호 불일치")
+    })
+    @PostMapping("/read-info")
+    public ResponseEntity<UserResponseDto> login(
+            @Valid @RequestBody UserInfoRequestDto requestDto) {
+        UserResponseDto response = userService.getUserInfo(requestDto);
         return ResponseEntity.ok(response);
     }
 }
