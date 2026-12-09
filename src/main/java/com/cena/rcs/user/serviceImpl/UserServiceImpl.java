@@ -74,16 +74,8 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public Void logout(LogoutRequestDto requestDto) {
-        String refreshToken = requestDto.getRefreshToken();
-        // 1. 토큰이 비어있거나 유효하지 않으면 예외 처리 (프로젝트 예외 스타일에 맞게 조정)
-        if (refreshToken == null || !jwtTokenProvider.validateToken(refreshToken)) {
-            throw new IllegalArgumentException("유효하지 않은 리프레시 토큰입니다.");
-        }
-        // 2. 토큰에서 UUID 추출 후 Redis의 Refresh Token 삭제
-        UUID uuid = jwtTokenProvider.getUuidFromToken(refreshToken);
-        refreshTokenService.deleteRefreshToken(uuid); // 메서드명은 실제 구현에 맞게 수정
-        System.out.println("logout uuid={}"+ uuid);
+    public Void logout(UUID uuid) {
+        refreshTokenService.deleteRefreshToken(uuid);
         return null;
     }
     // 2) 새로 추가하는 reissue 메서드 (Redis에서 꺼내 검증 후 재발급)
@@ -119,14 +111,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional(readOnly = true)
-    public UserResponseDto getUserInfo(UserInfoRequestDto requestDto) {
-        // 1. 토큰 유효성 검증 (jwtTokenProvider에 있는 검증/파싱 메서드명에 맞게 수정)
-        if (!jwtTokenProvider.validateToken(requestDto.getAccessToken())) {
-            throw new IllegalArgumentException("유효하지 않은 Access Token입니다.");
-        }
-
-        // 2. 토큰에서 UUID 추출 (createAccessToken(user.getUuid(), ...)로 넣었으므로 subject 또는 claim에서 꺼냄)
-        UUID uuid = jwtTokenProvider.getUuidFromToken(requestDto.getAccessToken()); // 실제 메서드명으로 변경
+    public UserResponseDto getUserInfo(UUID uuid) {
 
         // 4. UUID로 회원 조회
         User user = userRepository.findByUuid(uuid)

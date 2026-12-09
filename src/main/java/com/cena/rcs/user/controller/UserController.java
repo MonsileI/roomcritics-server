@@ -10,9 +10,12 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.validation.FieldError;
+
+import java.util.UUID;
 
 @Tag(name = "User API", description = "사용자 관리(회원가입, 로그인, 조회, 수정, 삭제) API")
 @RestController
@@ -60,15 +63,15 @@ public class UserController {
         return ResponseEntity.ok(response);
     }
 
-    @Operation(summary = "로그아웃", description = "토큰값을 기준으로 로그아웃을 합니다.")
+    @Operation(summary = "로그아웃", description = "현재 로그인된 사용자의 토큰을 무효화하고 로그아웃합니다.")
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "로그인 성공"),
-            @ApiResponse(responseCode = "400", description = "이메일 또는 비밀번호 불일치")
+            @ApiResponse(responseCode = "200", description = "로그아웃 성공"),
+            @ApiResponse(responseCode = "401", description = "인증 실패 또는 유효하지 않은 토큰")
     })
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(
-            @Valid @RequestBody LogoutRequestDto requestDto) {
-        userService.logout(requestDto);
+            @AuthenticationPrincipal UUID uuid) {
+        userService.logout(uuid);
         return ResponseEntity.ok().build();
     }
     @Operation(summary = "토큰 재발급", description = "Refresh Token으로 새로운 토큰을 발급받습니다.")
@@ -83,10 +86,10 @@ public class UserController {
             @ApiResponse(responseCode = "200", description = "로그인 성공"),
             @ApiResponse(responseCode = "400", description = "이메일 또는 비밀번호 불일치")
     })
-    @PostMapping("/read-info")
-    public ResponseEntity<UserResponseDto> login(
-            @Valid @RequestBody UserInfoRequestDto requestDto) {
-        UserResponseDto response = userService.getUserInfo(requestDto);
+    @GetMapping("/read-info")
+    public ResponseEntity<UserResponseDto> getUserInfo(
+            @AuthenticationPrincipal UUID uuid) {
+        UserResponseDto response = userService.getUserInfo(uuid);
         return ResponseEntity.ok(response);
     }
 }
