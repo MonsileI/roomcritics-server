@@ -4,10 +4,12 @@ import com.cena.rcs.user.dto.*;
 import com.cena.rcs.user.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.UUID;
+
 public interface UserService {
     UserResponseDto createUser(UserRequestDto userRequestDto);
     LoginResponseDto login(LoginRequestDto requestDto);
-    Void logout(LogoutRequestDto requestDto);
+    Void logout(UUID uuid);
     LoginResponseDto reissue(String refreshToken);
-    UserResponseDto getUserInfo(UserInfoRequestDto requestDto);
+    UserResponseDto getUserInfo(UUID uuid);
 }

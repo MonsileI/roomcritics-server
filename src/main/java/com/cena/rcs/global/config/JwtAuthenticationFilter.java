@@ -27,7 +27,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         // 1. Request Header에서 JWT 토큰 추출
         String token = resolveToken(request);
-
         // 2. 토큰 유효성 검사 후 SecurityContext에 인증 정보 저장
         if (StringUtils.hasText(token) && jwtTokenProvider.validateToken(token)) {
             UUID uuid = jwtTokenProvider.getUuidFromToken(token);
