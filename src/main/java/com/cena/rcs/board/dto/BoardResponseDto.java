@@ -8,5 +8,5 @@ import java.util.List;
 @Getter
 @Builder
 public class BoardResponseDto {
-    private List<BoardDetailDto> boardList;
+    private List<BoardContentDto> boardList;
 }
