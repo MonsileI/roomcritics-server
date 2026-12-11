@@ -4,16 +4,17 @@ import com.cena.rcs.board.dto.*;
 import com.cena.rcs.board.entity.*;
 import com.cena.rcs.board.repository.*;
 import com.cena.rcs.board.service.BoardService;
+import com.cena.rcs.review.dto.ReviewResponseDto;
+import com.cena.rcs.review.repository.ReviewRepository;
+import com.cena.rcs.review.entity.Review;
+import com.cena.rcs.review.repository.ReviewLikeRepository;
 import com.cena.rcs.user.entity.User;
 import com.cena.rcs.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -25,8 +26,8 @@ public class BoardServiceImpl implements BoardService {
     private final BoardLikeRepository boardLikeRepository;
     private final UserRepository userRepository;
     private final CategoryRepository categoryRepository;
-    private final CommentRepository commentRepository;
-    private final CommentLikeRepository commentLikeRepository;
+    private final ReviewRepository reviewRepository;
+    private final ReviewLikeRepository reviewLikeRepository;
 
     @Override
     public BoardResponseDto getContentsByCategory(UUID uuid, Long categoryId) {
@@ -79,7 +80,7 @@ public class BoardServiceImpl implements BoardService {
             BoardLike boardLike = BoardLike.builder()
                     .user(user)
                     .board(board)
-                     .build();
+                    .build();
             boardLikeRepository.save(boardLike);
         }
         return buildBoardDetailResponse(user, boardId);
@@ -87,46 +88,30 @@ public class BoardServiceImpl implements BoardService {
 
     @Override
     @Transactional
-    public BoardDetailResponseDto createComment(UUID uuid, MakeCommentRequestDto requestDto) {
-
-        Board board = boardRepository.findByBoardId(requestDto.getBoardId())
-                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 게시물입니다."));
-
-
+    public BoardResponseDto deleteContent(UUID uuid, Long boardId) {
         User user = userRepository.findByUuid(uuid)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
-
-        Comment content = Comment.builder()
-                .content(requestDto.getContent())
-                .user(user)
-                .board(board)
-                .build();
-
-        commentRepository.save(content);
-
-        return buildBoardDetailResponse(user, requestDto.getBoardId());
-    }
-
-    @Override
-    @Transactional
-    public BoardDetailResponseDto likeComment(UUID uuid, Long commentId) {
-
-        Comment comment = commentRepository.findById(commentId)
-                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 댓글입니다."));
-
-        User user = userRepository.findByUuid(uuid)
-                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
-        Long deleted =commentLikeRepository.deleteByIdUserIdAndIdCommentId(user.getPk(),commentId);
-        //삭제가 되지 않는다면 저장
-        if(deleted == null ||deleted==0L){
-
-            CommentLike commentLike = CommentLike.builder()
-                    .user(user)
-                    .comment(comment)
-                    .build();
-            commentLikeRepository.save(commentLike);
+        Board board = boardRepository.findByBoardId(boardId).
+                orElseThrow(() -> new IllegalArgumentException("존재하지 않는 게시물입니다."));
+        if (!Objects.equals(user.getPk(), board.getUser().getPk())) {
+            throw new IllegalArgumentException("삭제 권한이 없습니다.");
         }
-        return buildBoardDetailResponse(user, comment.getBoard().getBoardId());
+        // 1. 해당 게시글의 댓글 ID 목록 조회
+        List<Long> reviewIds = reviewRepository.findReviewIdsByBoardId(boardId); // 또는 댓글 조회 후 ID 추출
+        // 2. 댓글이 있으면 댓글 좋아요 먼저 삭제
+        if (!reviewIds.isEmpty()) {
+            reviewLikeRepository.deleteAllByReviewIds(reviewIds);
+        }
+        // 3. 댓글 삭제
+        reviewRepository.deleteAllByBoard_BoardId(boardId);
+        // 4. 게시글 좋아요 삭제
+        boardLikeRepository.deleteAllByIdBoardId(boardId);
+        // 5. 게시글 삭제
+        boardRepository.delete(board);
+
+        Long categoryId = board.getCategory().getCategoryId(); // 실제 카테고리 ID getter에 맞게 확인
+
+        return buildBoardResponse(user, categoryId);
     }
 
     private BoardResponseDto buildBoardResponse(User user, Long categoryId) {
@@ -180,42 +165,43 @@ public class BoardServiceImpl implements BoardService {
 
         BoardContentDto boardDto = toBoardContentDto(board, boardLikeCount, boardLikedByMe);
 
-        List<Comment> comments = commentRepository.findAllWithUserByBoardId(boardId);
+        List<Review> reviews = reviewRepository.findAllWithUserByBoardId(boardId);
 
-        List<Long> commentIds = comments.stream()
-                .map(Comment::getCommentId)
+        List<Long> reviewIds = reviews.stream()
+                .map(Review::getReviewId)
                 .toList();
 
-        Map<Long, Long> likeCountMap = commentLikeRepository.countByCommentIds(commentIds).stream()
+        Map<Long, Long> likeCountMap = reviewLikeRepository.countByReviewIds(reviewIds).stream()
                 .collect(Collectors.toMap(
-                        CommentLikeRepository.CommentLikeCountProjection::getCommentId,
-                        CommentLikeRepository.CommentLikeCountProjection::getLikeCount
+                        ReviewLikeRepository.ReviewLikeCountProjection::getReviewId,
+                        ReviewLikeRepository.ReviewLikeCountProjection::getLikeCount
                 ));
 
-        Set<Long> likedBoardIds = commentLikeRepository.findLikedCommentIdsByUserIdAndCommentIds(
-                user.getPk(), commentIds
+        Set<Long> likedBoardIds = reviewLikeRepository.findLikedReviewIdsByUserIdAndReviewIds(
+                user.getPk(), reviewIds
         );
 
-        List<CommentResponseDto> commentList = comments.stream()
-                .map(comment -> {
-                    Long commentId = comment.getCommentId();
-                    Long likeCount = likeCountMap.getOrDefault(commentId, 0L);
-                    Boolean likedByMe = likedBoardIds.contains(commentId);
-                    return toBoardConmentDto(comment, likeCount, likedByMe);
+        List<ReviewResponseDto> reviewList = reviews.stream()
+                .map(review -> {
+                    Long reviewId = review.getReviewId();
+                    Long likeCount = likeCountMap.getOrDefault(reviewId, 0L);
+                    Boolean likedByMe = likedBoardIds.contains(reviewId);
+                    return toBoardReviewDto(review, likeCount, likedByMe);
                 })
                 .toList();
 
         return BoardDetailResponseDto.builder()
                 .board(boardDto)
-                .commentList(commentList)
+                .reviewList(reviewList)
                 .build();
     }
-    private CommentResponseDto toBoardConmentDto(Comment comment, long likeCount, Boolean likeByMe){
-        return CommentResponseDto.builder()
-                .commentId(comment.getCommentId())
-                .nickname(comment.getUser().getNickName())
-                .content(comment.getContent())
-                .writeDate(comment.getCreatedAt() != null ? comment.getCreatedAt().toString() : null)
+    private ReviewResponseDto toBoardReviewDto(Review review, long likeCount, Boolean likeByMe){
+        return ReviewResponseDto.builder()
+                .reviewId(review.getReviewId())
+                .nickname(review.getUser().getNickName())
+                .longReview(review.getLongContent())
+                .shortReview(review.getShortContent())
+                .writeDate(review.getCreatedAt() != null ? review.getCreatedAt().toString() : null)
                 .like(likeCount)
                 .iLike(likeByMe)
                 .build();

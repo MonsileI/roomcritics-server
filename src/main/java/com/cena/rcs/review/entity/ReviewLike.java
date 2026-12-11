@@ -1,4 +1,4 @@
-package com.cena.rcs.board.entity;
+package com.cena.rcs.review.entity;
 
 import com.cena.rcs.user.entity.User;
 import jakarta.persistence.*;
@@ -9,33 +9,33 @@ import lombok.NoArgsConstructor;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 @Entity
-@Table(name = "comment-like")
+@Table(name = "review_like")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @EntityListeners(AuditingEntityListener.class)
-public class CommentLike {
+public class ReviewLike {
 
     @EmbeddedId
-    private CommentLikeId id;
+    private ReviewLikeId id;
 
     @MapsId("userId")
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    @MapsId("commentId")
+    @MapsId("reviewId")
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "comment_id", nullable = false)
-    private Comment comment;
+    @JoinColumn(name = "review_id", nullable = false)
+    private Review review;
 
 
     @Builder
-    public CommentLike(User user, Comment comment) {
+    public ReviewLike(User user, Review review) {
         this.user = user;
-        this.comment = comment;
-        this.id = new CommentLikeId(
+        this.review = review;
+        this.id = new ReviewLikeId(
                 user != null ? user.getPk() : null,
-                comment != null ? comment.getCommentId() : null
+                review != null ? review.getReviewId() : null
         );
     }
 }

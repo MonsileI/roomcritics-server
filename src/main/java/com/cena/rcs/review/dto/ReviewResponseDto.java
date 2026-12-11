@@ -1,4 +1,4 @@
-package com.cena.rcs.board.dto;
+package com.cena.rcs.review.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
@@ -11,10 +11,11 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class CommentResponseDto {
-    private Long commentId;
+public class ReviewResponseDto {
+    private Long reviewId;
     private String nickname;
-    private String content;
+    private String shortReview;
+    private String longReview;
     private String writeDate;
     private Long like;
     private Boolean iLike;

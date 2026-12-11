@@ -59,27 +59,15 @@ public class BoardController {
         return ResponseEntity.ok(boardService.likeContent(uuid,boardId));
     }
 
-    @Operation(summary = "댓글 생성", description = "댓글을 생성합니다.")
+    @Operation(summary = "게시물 삭제", description = "게시물을 삭제합니다.")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "생성 성공"),
             @ApiResponse(responseCode = "400", description = "잘못된 요청 파라미터")
     })
-    @PostMapping("/comment")
-    public ResponseEntity<BoardDetailResponseDto> createComment(
+    @DeleteMapping("/content/{boardId}")
+    public ResponseEntity<BoardResponseDto> deleteContent(
             @AuthenticationPrincipal UUID uuid,
-            @Valid @RequestBody MakeCommentRequestDto requestDto) {
-        return ResponseEntity.ok(boardService.createComment(uuid, requestDto));
-    }
-
-    @Operation(summary = "댓글 좋아요", description = "댓글을 좋아하거나 싫어합니다.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "201", description = "생성 성공"),
-            @ApiResponse(responseCode = "400", description = "잘못된 요청 파라미터")
-    })
-    @PostMapping("/comment-like/{commentId}")
-    public ResponseEntity<BoardDetailResponseDto> likeComment(
-            @AuthenticationPrincipal UUID uuid,
-            @PathVariable("commentId") Long commentId) {
-        return ResponseEntity.ok(boardService.likeComment(uuid,commentId));
+            @PathVariable("boardId") Long boardId) {
+        return ResponseEntity.ok(boardService.deleteContent(uuid, boardId));
     }
 }

@@ -1,5 +1,6 @@
-package com.cena.rcs.board.entity;
+package com.cena.rcs.review.entity;
 
+import com.cena.rcs.board.entity.Board;
 import com.cena.rcs.user.entity.User;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
@@ -12,19 +13,21 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "comment")
+@Table(name = "review")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @EntityListeners(AuditingEntityListener.class)
-public class Comment {
-
+public class Review {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY) // MySQL 기준 (PostgreSQL/Oracle이면 SEQUENCE)
-    private Long commentId;
+    private Long reviewId;
+
+    @Column(nullable = false)
+    private String shortContent;
 
     @Column(nullable = true)
-    private String content;
+    private String longContent;
 
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -38,9 +41,10 @@ public class Comment {
     @JoinColumn(name = "board_id", nullable = false)
     private Board board;
     @Builder
-    public Comment(Long commentId, String content, User user, Board board, LocalDateTime createdAt) {
-        this.commentId = commentId;
-        this.content = content;
+    public Review(Long reviewId, String shortContent, String longContent, User user, Board board, LocalDateTime createdAt) {
+        this.reviewId = reviewId;
+        this.shortContent = shortContent;
+        this.longContent = longContent;
         this.user = user;
         this.board = board;
         this.createdAt = createdAt;
