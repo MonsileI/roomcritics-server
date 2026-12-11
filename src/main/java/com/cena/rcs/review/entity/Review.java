@@ -49,4 +49,9 @@ public class Review {
         this.board = board;
         this.createdAt = createdAt;
     }
+
+    public void updateContent(String shortContent, String longContent) {
+        this.shortContent = shortContent;
+        this.longContent = longContent;
+    }
 }

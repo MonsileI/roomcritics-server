@@ -6,12 +6,12 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-@Schema(description = "댓글")
+@Schema(description = "리뷰 상세보기")
 @Getter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class ReviewResponseDto {
+public class ReviewSingleResponseDto {
     private Long reviewId;
     private String nickname;
     private String shortReview;

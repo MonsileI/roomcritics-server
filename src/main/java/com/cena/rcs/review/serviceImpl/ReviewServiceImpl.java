@@ -4,7 +4,9 @@ import com.cena.rcs.board.dto.*;
 import com.cena.rcs.board.entity.*;
 import com.cena.rcs.board.repository.*;
 import com.cena.rcs.review.dto.MakeReviewRequestDto;
-import com.cena.rcs.review.dto.ReviewResponseDto;
+import com.cena.rcs.review.dto.ReviewBulkResponseDto;
+import com.cena.rcs.review.dto.ReviewSingleResponseDto;
+import com.cena.rcs.review.dto.ReviewUpdateRequestDto;
 import com.cena.rcs.review.entity.Review;
 import com.cena.rcs.review.entity.ReviewLike;
 import com.cena.rcs.review.repository.ReviewLikeRepository;
@@ -31,8 +33,20 @@ public class ReviewServiceImpl implements ReviewService {
     private final ReviewLikeRepository reviewLikeRepository;
 
     @Override
+    public ReviewBulkResponseDto getContens(UUID uuid, Long boardId) {
+        Board board = boardRepository.findByBoardId(boardId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 게시물입니다."));
+
+
+        User user = userRepository.findByUuid(uuid)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
+
+        return buildReviewBulkResponse(user, boardId);
+    }
+
+    @Override
     @Transactional
-    public BoardDetailResponseDto createReview(UUID uuid, MakeReviewRequestDto requestDto) {
+    public ReviewSingleResponseDto createReview(UUID uuid, MakeReviewRequestDto requestDto) {
 
         Board board = boardRepository.findByBoardId(requestDto.getBoardId())
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 게시물입니다."));
@@ -50,12 +64,12 @@ public class ReviewServiceImpl implements ReviewService {
 
         reviewRepository.save(content);
 
-        return buildBoardDetailResponse(user, requestDto.getBoardId());
+        return buildReviewSingleResponse(user, content.getReviewId());
     }
 
     @Override
     @Transactional
-    public BoardDetailResponseDto likeReview(UUID uuid, Long reviewId) {
+    public ReviewSingleResponseDto likeReview(UUID uuid, Long reviewId) {
 
         Review review = reviewRepository.findById(reviewId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 리뷰입니다."));
@@ -72,12 +86,12 @@ public class ReviewServiceImpl implements ReviewService {
                     .build();
             reviewLikeRepository.save(reviewLike);
         }
-        return buildBoardDetailResponse(user, review.getBoard().getBoardId());
+        return buildReviewSingleResponse(user, review.getReviewId());
     }
 
     @Override
     @Transactional
-    public BoardDetailResponseDto deleteReview(UUID uuid, Long reviewId) {
+    public ReviewBulkResponseDto deleteReview(UUID uuid, Long reviewId) {
         User user = userRepository.findByUuid(uuid)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
         Review review = reviewRepository.findById(reviewId).
@@ -90,25 +104,35 @@ public class ReviewServiceImpl implements ReviewService {
         // 3. 댓글 삭제
         reviewRepository.delete(review);
         Long boardId = review.getBoard().getBoardId();
-        return buildBoardDetailResponse(user, boardId);
+        return buildReviewBulkResponse(user, boardId);
+    }
+
+    @Override
+    @Transactional
+    public ReviewSingleResponseDto updateContent(UUID uuid, ReviewUpdateRequestDto requestDto) {
+        Review review = reviewRepository.findById(requestDto.getReviewId())
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 리뷰입니다."));
+
+        User user = userRepository.findByUuid(uuid)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
+
+        if (!Objects.equals(user.getPk(), review.getUser().getPk())) {
+            throw new IllegalArgumentException("수정 권한이 없습니다.");
+        }
+        review.updateContent(requestDto.getShortContent(), requestDto.getLongContent());
+
+        return buildReviewSingleResponse(user, requestDto.getReviewId());
     }
 
 
-    private BoardDetailResponseDto buildBoardDetailResponse(User user, Long boardId) {
-        Board board = boardRepository.findById(boardId)
-                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 게시글입니다."));
-
-        Long likeCountObj = boardLikeRepository.countByIdBoardId(boardId);
-        Boolean likedObj = boardLikeRepository.existsByIdUserIdAndIdBoardId(
-                user.getPk(), boardId
-        );
-
-        Long boardLikeCount = likeCountObj != null ? likeCountObj : 0L;
-        Boolean boardLikedByMe = Boolean.TRUE.equals(likedObj);
-
-        BoardContentDto boardDto = toBoardContentDto(board, boardLikeCount, boardLikedByMe);
-
+    private ReviewBulkResponseDto buildReviewBulkResponse(User user, Long boardId) {
         List<Review> reviews = reviewRepository.findAllWithUserByBoardId(boardId);
+
+        if (reviews.isEmpty()) {
+            return ReviewBulkResponseDto.builder()
+                    .reviewList(List.of())
+                    .build();
+        }
 
         List<Long> reviewIds = reviews.stream()
                 .map(Review::getReviewId)
@@ -120,26 +144,41 @@ public class ReviewServiceImpl implements ReviewService {
                         ReviewLikeRepository.ReviewLikeCountProjection::getLikeCount
                 ));
 
-        Set<Long> likedBoardIds = reviewLikeRepository.findLikedReviewIdsByUserIdAndReviewIds(
+        Set<Long> likedReviewIds = reviewLikeRepository.findLikedReviewIdsByUserIdAndReviewIds(
                 user.getPk(), reviewIds
         );
 
-        List<ReviewResponseDto> reviewList = reviews.stream()
+        List<ReviewSingleResponseDto> reviewList = reviews.stream()
                 .map(review -> {
-                    Long reviewId = review.getReviewId();
-                    Long likeCount = likeCountMap.getOrDefault(reviewId, 0L);
-                    Boolean likedByMe = likedBoardIds.contains(reviewId);
-                    return toBoardReviewDto(review, likeCount, likedByMe);
+                    Long id = review.getReviewId();
+                    long likeCount = likeCountMap.getOrDefault(id, 0L);
+                    boolean likedByMe = likedReviewIds.contains(id);
+                    return toReviewSingleDto(review, likeCount, likedByMe);
                 })
                 .toList();
 
-        return BoardDetailResponseDto.builder()
-                .board(boardDto)
+        return ReviewBulkResponseDto.builder()
                 .reviewList(reviewList)
                 .build();
     }
-    private ReviewResponseDto toBoardReviewDto(Review review, long likeCount, Boolean likeByMe){
-        return ReviewResponseDto.builder()
+
+    private ReviewSingleResponseDto buildReviewSingleResponse(User user, Long reviewId) {
+        Review review = reviewRepository.findById(reviewId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 리뷰입니다."));
+
+        Long likeCountObj = reviewLikeRepository.countByIdReviewId(reviewId);
+        Boolean likedObj = reviewLikeRepository.existsByIdUserIdAndIdReviewId(
+                user.getPk(), reviewId
+        );
+
+        long likeCount = likeCountObj != null ? likeCountObj : 0L;
+        boolean likedByMe = Boolean.TRUE.equals(likedObj);
+
+        return toReviewSingleDto(review, likeCount, likedByMe);
+    }
+
+    private ReviewSingleResponseDto toReviewSingleDto(Review review, long likeCount, Boolean likeByMe) {
+        return ReviewSingleResponseDto.builder()
                 .reviewId(review.getReviewId())
                 .nickname(review.getUser().getNickName())
                 .longReview(review.getLongContent())
@@ -150,15 +189,4 @@ public class ReviewServiceImpl implements ReviewService {
                 .build();
     }
 
-    private BoardContentDto toBoardContentDto(Board board, long likeCount, boolean likedByMe) {
-        return BoardContentDto.builder()
-                .boardId(board.getBoardId())
-                .nickname(board.getUser().getNickName())
-                .content(board.getContents())
-                .title(board.getTitle())
-                .writeDate(board.getCreatedAt() != null ? board.getCreatedAt().toString() : null)
-                .like(likeCount)
-                .iLike(likedByMe)
-                .build();
-    }
 }

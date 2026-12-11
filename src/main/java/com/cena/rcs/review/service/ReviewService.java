@@ -1,14 +1,20 @@
 package com.cena.rcs.review.service;
 
-import com.cena.rcs.board.dto.BoardDetailResponseDto;
 import com.cena.rcs.review.dto.MakeReviewRequestDto;
+import com.cena.rcs.review.dto.ReviewBulkResponseDto;
+import com.cena.rcs.review.dto.ReviewSingleResponseDto;
+import com.cena.rcs.review.dto.ReviewUpdateRequestDto;
 
 import java.util.UUID;
 
 public interface ReviewService {
 
-    BoardDetailResponseDto createReview(UUID uuid, MakeReviewRequestDto requestDto);
-    BoardDetailResponseDto likeReview(UUID uuid,Long reviewId);
+    ReviewBulkResponseDto getContens(UUID uuid, Long boardId);
 
-    BoardDetailResponseDto deleteReview(UUID uuid, Long reviewId);
+    ReviewSingleResponseDto createReview(UUID uuid, MakeReviewRequestDto requestDto);
+    ReviewSingleResponseDto likeReview(UUID uuid,Long reviewId);
+
+    ReviewBulkResponseDto deleteReview(UUID uuid, Long reviewId);
+
+    ReviewSingleResponseDto updateContent(UUID uuid, ReviewUpdateRequestDto requestDto);
 }
