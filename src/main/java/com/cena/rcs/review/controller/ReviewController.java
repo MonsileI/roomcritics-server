@@ -35,8 +35,8 @@ public class ReviewController {
     @GetMapping("/")
     public ResponseEntity<ReviewBulkResponseDto> getContents(
             @AuthenticationPrincipal UUID uuid,
-            @RequestParam("boardId") Long boardId) {
-        return ResponseEntity.ok(reviewService.getContens(uuid, boardId));
+            @RequestParam("reviewId") Long reviewId) {
+        return ResponseEntity.ok(reviewService.getContens(uuid, reviewId));
     }
     @Operation(summary = "리뷰 생성", description = "리뷰를 생성합니다.")
     @ApiResponses({
