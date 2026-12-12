@@ -17,7 +17,7 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
             ORDER BY c.commentId ASC
             """)
     List<Comment> findAllWithUserByReviewId(@Param("reviewId") Long reviewId);
-    @Query("SELECT c.commentId FROM Comment c WHERE c.reviewId.reviewId = :reviewId")
+    @Query("SELECT c.commentId FROM Comment c WHERE c.review.reviewId = :reviewId")
     List<Long> findCommentIdsByReviewId(@Param("reviewId") Long reviewId);
     void deleteAllByReview_ReviewId(Long reviewId);
 }

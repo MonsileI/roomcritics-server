@@ -30,6 +30,9 @@ public class Board {
     @Column(nullable = true)
     private String contents;
 
+    @Column(nullable = true)
+    private String picture;
+
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -42,10 +45,11 @@ public class Board {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
     @Builder
-    public Board(Long boardId, String title, String contents, User user, Category category, LocalDateTime createdAt) {
+    public Board(Long boardId, String title, String picture,String contents, User user, Category category, LocalDateTime createdAt) {
         this.boardId = boardId;
         this.title = title;
         this.contents = contents;
+        this.picture = picture;
         this.user = user;
         this.category = category;
         this.createdAt = createdAt;

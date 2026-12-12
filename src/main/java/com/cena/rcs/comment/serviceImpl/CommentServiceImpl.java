@@ -163,6 +163,7 @@ public class CommentServiceImpl implements CommentService {
                 .commentId(comment.getCommentId())
                 .nickname(comment.getUser().getNickName())
                 .writeDate(comment.getCreatedAt() != null ? comment.getCreatedAt().toString() : null)
+                .content(comment.getContent())
                 .like(likeCount)
                 .iLike(likeByMe)
                 .build();

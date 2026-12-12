@@ -9,7 +9,7 @@ import lombok.NoArgsConstructor;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 @Entity
-@Table(name = "review_like")
+@Table(name = "comment_like")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @EntityListeners(AuditingEntityListener.class)
@@ -23,9 +23,9 @@ public class CommentLike {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    @MapsId("reviewId")
+    @MapsId("commentId")
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "review_id", nullable = false)
+    @JoinColumn(name = "comment_id", nullable = false)
     private Comment comment;
 
 
