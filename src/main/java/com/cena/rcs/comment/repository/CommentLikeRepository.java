@@ -1,10 +1,11 @@
-package com.cena.rcs.board.repository;
+package com.cena.rcs.comment.repository;
 
-import com.cena.rcs.board.entity.BoardLike;
-import com.cena.rcs.board.entity.BoardLikeId;
-import com.cena.rcs.board.entity.CommentLike;
-import com.cena.rcs.board.entity.CommentLikeId;
+import com.cena.rcs.comment.entity.CommentLike;
+import com.cena.rcs.comment.entity.CommentLikeId;
+import com.cena.rcs.comment.entity.CommentLike;
+import com.cena.rcs.comment.entity.CommentLikeId;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -37,7 +38,15 @@ public interface CommentLikeRepository extends JpaRepository<CommentLike, Commen
             @Param("commentIds") List<Long> commentIds
     );
 
-    Long countByIdCommentId(Long CommentId);
-    Boolean existsByIdUserIdAndIdCommentId(Long UserId, Long CommentId);
-    Long deleteByIdUserIdAndIdCommentId(Long UserId, Long CommentId);
+    Long countByIdCommentId(Long commentId);
+    Boolean existsByIdUserIdAndIdCommentId(Long userId, Long commentId);
+    Long deleteByIdUserIdAndIdCommentId(Long userId, Long commentId);
+
+    @Modifying(clearAutomatically = true)
+    @Query("DELETE FROM CommentLike cl WHERE cl.id.commentId IN :commentIds")
+    void deleteAllByCommentIds(@Param("commentIds") List<Long> commentIds);
+
+    @Modifying(clearAutomatically = true)
+    @Query("DELETE FROM CommentLike cl WHERE cl.id.commentId = :commentId")
+    void deleteAllByCommentId(@Param("commentId") Long commentId);
 }

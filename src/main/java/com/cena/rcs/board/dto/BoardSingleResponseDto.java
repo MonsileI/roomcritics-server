@@ -1,23 +1,23 @@
 package com.cena.rcs.board.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-@Schema(description = "댓글쓰기 DTO")
+@Schema(description = "게시물 상세보기")
 @Getter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class MakeCommentRequestDto {
-
-    @Schema(description = "board_id", example = "1")
+public class BoardSingleResponseDto {
     private Long boardId;
-
-    @Schema(description = "내용", example = "황토 강아지가 지구를 정복한 댓글이다.")
+    private String nickname;
+    private String title;
     private String content;
-
+    private String picture;
+    private String writeDate;
+    private Long like;
+    private Boolean iLike;
 }

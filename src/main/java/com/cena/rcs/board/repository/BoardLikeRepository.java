@@ -38,4 +38,6 @@ public interface BoardLikeRepository extends JpaRepository<BoardLike, BoardLikeI
     Long countByIdBoardId(Long BoardId);
     Boolean existsByIdUserIdAndIdBoardId(Long UserId, Long BoardId);
     Long deleteByIdUserIdAndIdBoardId(Long UserId, Long BoardId);
+
+    void deleteAllByIdBoardId(Long BoardId);
 }

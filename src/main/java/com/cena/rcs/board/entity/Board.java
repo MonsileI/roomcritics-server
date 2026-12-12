@@ -50,4 +50,8 @@ public class Board {
         this.category = category;
         this.createdAt = createdAt;
     }
+    public void updateContent(String title, String contents) {
+        this.title = title;
+        this.contents = contents;
+    }
 }

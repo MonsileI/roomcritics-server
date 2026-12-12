@@ -1,5 +1,7 @@
-package com.cena.rcs.board.entity;
+package com.cena.rcs.comment.entity;
 
+import com.cena.rcs.board.entity.Board;
+import com.cena.rcs.review.entity.Review;
 import com.cena.rcs.user.entity.User;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
@@ -18,12 +20,12 @@ import java.time.LocalDateTime;
 @EntityListeners(AuditingEntityListener.class)
 public class Comment {
 
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY) // MySQL 기준 (PostgreSQL/Oracle이면 SEQUENCE)
     private Long commentId;
 
-    @Column(nullable = true)
+
+    @Column(nullable = false)
     private String content;
 
     @CreatedDate
@@ -35,14 +37,18 @@ public class Comment {
     private User user;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "board_id", nullable = false)
-    private Board board;
+    @JoinColumn(name = "review_id", nullable = false)
+    private Review review;
     @Builder
-    public Comment(Long commentId, String content, User user, Board board, LocalDateTime createdAt) {
+    public Comment(Long commentId,  User user, Review review, String content, LocalDateTime createdAt) {
         this.commentId = commentId;
-        this.content = content;
         this.user = user;
-        this.board = board;
+        this.review = review;
+        this.content = content;
         this.createdAt = createdAt;
+    }
+
+    public void updateContent(String content) {
+        this.content = content;
     }
 }
