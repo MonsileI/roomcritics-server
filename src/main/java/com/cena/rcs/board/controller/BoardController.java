@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -30,18 +31,20 @@ public class BoardController {
     @GetMapping("/")
     public ResponseEntity<BoardBulkResponseDto> getContents(
             @AuthenticationPrincipal UUID uuid,
-            @RequestParam("categoryId") Long categoryId) {
-        return ResponseEntity.ok(boardService.getContentsByCategory(uuid, categoryId));
+            @RequestParam("categoryId") Long categoryId,
+            @RequestParam(value = "page", defaultValue = "0") Integer page,
+            @RequestParam(value = "sort", defaultValue = "latest") String sort) {
+        return ResponseEntity.ok(boardService.getContentsByCategory(uuid, categoryId,page,sort));
     }
     @Operation(summary = "게시물 생성", description = "게시물을 생성합니다.")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "생성 성공"),
             @ApiResponse(responseCode = "400", description = "잘못된 요청 파라미터")
     })
-    @PostMapping("/")
+    @PostMapping(value = "/", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<BoardSingleResponseDto> createContent(
             @AuthenticationPrincipal UUID uuid,
-            @Valid @RequestBody MakeBoardRequestDto requestDto) {
+            @Valid @ModelAttribute MakeBoardRequestDto requestDto) {
         return ResponseEntity.ok(boardService.createContent(uuid, requestDto));
     }
     @Operation(summary = "게시물 상세 조회", description = "게시물 ID로 단건 상세 정보를 조회합니다.")

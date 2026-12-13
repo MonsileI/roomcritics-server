@@ -13,5 +13,7 @@ import java.util.List;
 @AllArgsConstructor
 @Builder
 public class CommentBulkResponseDto {
-    List<CommentSingleResponseDto> commentList;
+    private List<CommentSingleResponseDto> commentList;
+    private Boolean hasNext;
+    private Boolean hasPrev;
 }

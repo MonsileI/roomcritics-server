@@ -4,11 +4,16 @@ import com.cena.rcs.board.dto.*;
 import com.cena.rcs.board.entity.*;
 import com.cena.rcs.board.repository.*;
 import com.cena.rcs.board.service.BoardService;
+import com.cena.rcs.common.service.ImageStorageService;
 import com.cena.rcs.review.repository.ReviewRepository;
 import com.cena.rcs.review.repository.ReviewLikeRepository;
 import com.cena.rcs.user.entity.User;
 import com.cena.rcs.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,13 +31,16 @@ public class BoardServiceImpl implements BoardService {
     private final CategoryRepository categoryRepository;
     private final ReviewRepository reviewRepository;
     private final ReviewLikeRepository reviewLikeRepository;
+    private final ImageStorageService imageStorageService;
+
+    private static final int DEFAULT_PAGE_SIZE = 10;
 
     @Override
-    public BoardBulkResponseDto getContentsByCategory(UUID uuid, Long categoryId) {
+    public BoardBulkResponseDto getContentsByCategory(UUID uuid, Long categoryId, Integer page, String sort) {
         User user = userRepository.findByUuid(uuid)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
 
-        return buildBoardBulkResponse(user, categoryId);
+        return buildBoardBulkResponse(user, categoryId, page, sort);
     }
 
     @Override
@@ -44,10 +52,12 @@ public class BoardServiceImpl implements BoardService {
         User user = userRepository.findByUuid(uuid)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
 
+        String picturePath = imageStorageService.store(requestDto.getPicture(), "boards");
         Board content = Board.builder()
                 .title(requestDto.getTitle())
                 .contents(requestDto.getContent())
                 .category(category)
+                .picture(picturePath)
                 .user(user)
                 .build();
 
@@ -79,8 +89,14 @@ public class BoardServiceImpl implements BoardService {
         if (!Objects.equals(user.getPk(), board.getUser().getPk())) {
             throw new IllegalArgumentException("수정 권한이 없습니다.");
         }
+        String oldPicturePath = board.getPicture();
+        String newPicturePath = imageStorageService.store(requestDto.getPicture(), "boards");
         board.updateContent(requestDto.getTitle(), requestDto.getContent());
 
+        if (newPicturePath != null) {
+            board.updatePicture(newPicturePath);
+            imageStorageService.delete(oldPicturePath);
+        }
         return buildBoardSingleResponse(user, requestDto.getBoardId());
     }
 
@@ -89,9 +105,8 @@ public class BoardServiceImpl implements BoardService {
     public BoardSingleResponseDto likeContent(UUID uuid, Long boardId) {
         User user = userRepository.findByUuid(uuid)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
-        Long deleted = boardLikeRepository.deleteByIdUserIdAndIdBoardId(user.getPk(),boardId);
-        //삭제가 되지 않는다면 저장
-        if(deleted == null || deleted==0L){
+        Long deleted = boardLikeRepository.deleteByIdUserIdAndIdBoardId(user.getPk(), boardId);
+        if (deleted == null || deleted == 0L) {
             Board board = boardRepository.findByBoardId(boardId)
                     .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 게시물입니다."));
 
@@ -109,35 +124,38 @@ public class BoardServiceImpl implements BoardService {
     public BoardBulkResponseDto deleteContent(UUID uuid, Long boardId) {
         User user = userRepository.findByUuid(uuid)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
-        Board board = boardRepository.findByBoardId(boardId).
-                orElseThrow(() -> new IllegalArgumentException("존재하지 않는 게시물입니다."));
+        Board board = boardRepository.findByBoardId(boardId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 게시물입니다."));
         if (!Objects.equals(user.getPk(), board.getUser().getPk())) {
             throw new IllegalArgumentException("삭제 권한이 없습니다.");
         }
-        // 1. 해당 게시글의 댓글 ID 목록 조회
-        List<Long> reviewIds = reviewRepository.findReviewIdsByBoardId(boardId); // 또는 댓글 조회 후 ID 추출
-        // 2. 댓글이 있으면 댓글 좋아요 먼저 삭제
+        List<Long> reviewIds = reviewRepository.findReviewIdsByBoardId(boardId);
         if (!reviewIds.isEmpty()) {
             reviewLikeRepository.deleteAllByReviewIds(reviewIds);
         }
-        // 3. 댓글 삭제
         reviewRepository.deleteAllByBoard_BoardId(boardId);
-        // 4. 게시글 좋아요 삭제
         boardLikeRepository.deleteAllByIdBoardId(boardId);
-        // 5. 게시글 삭제
         boardRepository.delete(board);
 
-        Long categoryId = board.getCategory().getCategoryId(); // 실제 카테고리 ID getter에 맞게 확인
+        String picturePath = board.getPicture();
+        imageStorageService.delete(picturePath);
 
-        return buildBoardBulkResponse(user, categoryId);
+        Long categoryId = board.getCategory().getCategoryId();
+
+        return buildBoardBulkResponse(user, categoryId, 0, "latest");
     }
 
-    private BoardBulkResponseDto buildBoardBulkResponse(User user, Long categoryId) {
-        List<Board> boards = boardRepository.findAllWithUserByCategoryId(categoryId);
+    private BoardBulkResponseDto buildBoardBulkResponse(User user, Long categoryId, Integer page, String sort) {
+        int safePage = Math.max(page != null ? page : 0, 0);
+
+        Slice<Board> boardSlice = fetchBoardSlice(categoryId, safePage, sort);
+        List<Board> boards = boardSlice.getContent();
 
         if (boards.isEmpty()) {
             return BoardBulkResponseDto.builder()
                     .boardList(List.of())
+                    .hasNext(false)
+                    .hasPrev(false)
                     .build();
         }
 
@@ -166,11 +184,13 @@ public class BoardServiceImpl implements BoardService {
 
         return BoardBulkResponseDto.builder()
                 .boardList(boardList)
+                .hasNext(boardSlice.hasNext())
+                .hasPrev(boardSlice.hasPrevious())
                 .build();
     }
 
     private BoardSingleResponseDto buildBoardSingleResponse(User user, Long boardId) {
-        Board board = boardRepository.findByBoardId(boardId) // 또는 findById(boardId)
+        Board board = boardRepository.findByBoardId(boardId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 게시물입니다."));
 
         Long likeCountObj = boardLikeRepository.countByIdBoardId(boardId);
@@ -183,15 +203,36 @@ public class BoardServiceImpl implements BoardService {
 
         return toBoardContentDto(board, likeCount, likedByMe);
     }
+
     private BoardSingleResponseDto toBoardContentDto(Board board, long likeCount, boolean likedByMe) {
         return BoardSingleResponseDto.builder()
                 .boardId(board.getBoardId())
                 .nickname(board.getUser().getNickName())
                 .content(board.getContents())
                 .title(board.getTitle())
+                .picture(board.getPicture())
                 .writeDate(board.getCreatedAt() != null ? board.getCreatedAt().toString() : null)
                 .like(likeCount)
                 .iLike(likedByMe)
                 .build();
+    }
+
+    private Slice<Board> fetchBoardSlice(Long categoryId, int safePage, String sortType) {
+        String normalizedSort = (sortType == null || sortType.isBlank()) ? "latest" : sortType;
+
+        return switch (normalizedSort) {
+            case "likes" -> {
+                Pageable pageable = PageRequest.of(safePage, DEFAULT_PAGE_SIZE);
+                yield boardRepository.findSliceOrderByLikesWithUserByCategoryId(categoryId, pageable);
+            }
+            default -> {
+                Sort sort = Sort.by(
+                        Sort.Order.desc("createdAt"),
+                        Sort.Order.desc("boardId")
+                );
+                Pageable pageable = PageRequest.of(safePage, DEFAULT_PAGE_SIZE, sort);
+                yield boardRepository.findSliceWithUserByCategoryId(categoryId, pageable);
+            }
+        };
     }
 }

@@ -9,7 +9,7 @@ import java.util.UUID;
 
 public interface CommentService {
 
-    CommentBulkResponseDto getContents(UUID uuid, Long reviewId);
+    CommentBulkResponseDto getContents(UUID uuid, Long reviewId,Integer page,String sort);
     CommentBulkResponseDto createComment(UUID uuid, MakeCommentRequestDto requestDto);
     CommentBulkResponseDto likeComment(UUID uuid,Long commentId);
 

@@ -35,8 +35,10 @@ public class CommentController {
     @GetMapping("/")
     public ResponseEntity<CommentBulkResponseDto> getContents(
             @AuthenticationPrincipal UUID uuid,
-            @RequestParam("reviewId") Long reviewId) {
-        return ResponseEntity.ok(commentService.getContents(uuid, reviewId));
+            @RequestParam("reviewId") Long reviewId,
+            @RequestParam(value = "page", defaultValue = "0") Integer page,
+            @RequestParam(value = "sort", defaultValue = "latest") String sort){
+        return ResponseEntity.ok(commentService.getContents(uuid, reviewId,page,sort));
     }
     @Operation(summary = "댓글 생성", description = "댓글을 생성합니다.")
     @ApiResponses({
