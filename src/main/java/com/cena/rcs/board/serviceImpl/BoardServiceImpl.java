@@ -4,6 +4,7 @@ import com.cena.rcs.board.dto.*;
 import com.cena.rcs.board.entity.*;
 import com.cena.rcs.board.repository.*;
 import com.cena.rcs.board.service.BoardService;
+import com.cena.rcs.common.service.ImageStorageService;
 import com.cena.rcs.review.repository.ReviewRepository;
 import com.cena.rcs.review.repository.ReviewLikeRepository;
 import com.cena.rcs.user.entity.User;
@@ -30,6 +31,7 @@ public class BoardServiceImpl implements BoardService {
     private final CategoryRepository categoryRepository;
     private final ReviewRepository reviewRepository;
     private final ReviewLikeRepository reviewLikeRepository;
+    private final ImageStorageService imageStorageService;
 
     private static final int DEFAULT_PAGE_SIZE = 10;
 
@@ -50,10 +52,12 @@ public class BoardServiceImpl implements BoardService {
         User user = userRepository.findByUuid(uuid)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
 
+        String picturePath = imageStorageService.store(requestDto.getPicture(), "boards");
         Board content = Board.builder()
                 .title(requestDto.getTitle())
                 .contents(requestDto.getContent())
                 .category(category)
+                .picture(picturePath)
                 .user(user)
                 .build();
 
@@ -85,8 +89,14 @@ public class BoardServiceImpl implements BoardService {
         if (!Objects.equals(user.getPk(), board.getUser().getPk())) {
             throw new IllegalArgumentException("수정 권한이 없습니다.");
         }
+        String oldPicturePath = board.getPicture();
+        String newPicturePath = imageStorageService.store(requestDto.getPicture(), "boards");
         board.updateContent(requestDto.getTitle(), requestDto.getContent());
 
+        if (newPicturePath != null) {
+            board.updatePicture(newPicturePath);
+            imageStorageService.delete(oldPicturePath);
+        }
         return buildBoardSingleResponse(user, requestDto.getBoardId());
     }
 
@@ -126,6 +136,9 @@ public class BoardServiceImpl implements BoardService {
         reviewRepository.deleteAllByBoard_BoardId(boardId);
         boardLikeRepository.deleteAllByIdBoardId(boardId);
         boardRepository.delete(board);
+
+        String picturePath = board.getPicture();
+        imageStorageService.delete(picturePath);
 
         Long categoryId = board.getCategory().getCategoryId();
 
@@ -197,6 +210,7 @@ public class BoardServiceImpl implements BoardService {
                 .nickname(board.getUser().getNickName())
                 .content(board.getContents())
                 .title(board.getTitle())
+                .picture(board.getPicture())
                 .writeDate(board.getCreatedAt() != null ? board.getCreatedAt().toString() : null)
                 .like(likeCount)
                 .iLike(likedByMe)

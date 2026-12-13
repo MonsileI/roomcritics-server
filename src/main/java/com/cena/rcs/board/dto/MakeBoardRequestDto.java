@@ -5,13 +5,12 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import lombok.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @Schema(description = "글쓰기 DTO")
 @Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
@@ -23,6 +22,10 @@ public class MakeBoardRequestDto {
 
     @Schema(description = "카테고리", example = "1")
     private Long categoryId;
+
+
+    @Schema(description = "그림")
+    private MultipartFile picture;
 
     @Schema(description = "내용", example = "황토 강아지가 지구를 정복했다.")
     private String content;

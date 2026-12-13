@@ -9,6 +9,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 
@@ -45,7 +46,7 @@ public class Board {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
     @Builder
-    public Board(Long boardId, String title, String picture,String contents, User user, Category category, LocalDateTime createdAt) {
+    public Board(Long boardId, String title, String picture, String contents, User user, Category category, LocalDateTime createdAt) {
         this.boardId = boardId;
         this.title = title;
         this.contents = contents;
@@ -57,5 +58,8 @@ public class Board {
     public void updateContent(String title, String contents) {
         this.title = title;
         this.contents = contents;
+    }
+    public void updatePicture(String picture) {
+        this.picture = picture;
     }
 }
