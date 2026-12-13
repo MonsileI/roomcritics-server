@@ -13,5 +13,7 @@ import java.util.List;
 @AllArgsConstructor
 @Builder
 public class ReviewBulkResponseDto {
-    List<ReviewSingleResponseDto> reviewList;
+    private List<ReviewSingleResponseDto> reviewList;
+    private Boolean hasNext;
+    private Boolean hasPrev;
 }

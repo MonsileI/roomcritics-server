@@ -8,7 +8,7 @@ import com.cena.rcs.board.dto.MakeBoardRequestDto;
 import java.util.UUID;
 
 public interface BoardService {
-    BoardBulkResponseDto getContentsByCategory(UUID uuid, Long categoryId);
+    BoardBulkResponseDto getContentsByCategory(UUID uuid, Long categoryId,Integer page,String sort);
     BoardSingleResponseDto createContent(UUID uuid, MakeBoardRequestDto requestDto);
 
     BoardSingleResponseDto getContentDetail(UUID uuid, Long boardId);

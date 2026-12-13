@@ -1,6 +1,5 @@
 package com.cena.rcs.review.serviceImpl;
 
-import com.cena.rcs.board.dto.*;
 import com.cena.rcs.board.entity.*;
 import com.cena.rcs.board.repository.*;
 import com.cena.rcs.review.dto.MakeReviewRequestDto;
@@ -15,6 +14,10 @@ import com.cena.rcs.review.service.ReviewService;
 import com.cena.rcs.user.entity.User;
 import com.cena.rcs.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,30 +30,28 @@ import java.util.stream.Collectors;
 public class ReviewServiceImpl implements ReviewService {
 
     private final BoardRepository boardRepository;
-    private final BoardLikeRepository boardLikeRepository;
     private final UserRepository userRepository;
     private final ReviewRepository reviewRepository;
     private final ReviewLikeRepository reviewLikeRepository;
 
+    private static final int DEFAULT_PAGE_SIZE = 10;
+
     @Override
-    public ReviewBulkResponseDto getContens(UUID uuid, Long boardId) {
+    public ReviewBulkResponseDto getContens(UUID uuid, Long boardId, Integer page, String sort) {
         Board board = boardRepository.findByBoardId(boardId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 게시물입니다."));
-
 
         User user = userRepository.findByUuid(uuid)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
 
-        return buildReviewBulkResponse(user, boardId);
+        return buildReviewBulkResponse(user, board.getBoardId(), page, sort);
     }
 
     @Override
     @Transactional
     public ReviewSingleResponseDto createReview(UUID uuid, MakeReviewRequestDto requestDto) {
-
         Board board = boardRepository.findByBoardId(requestDto.getBoardId())
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 게시물입니다."));
-
 
         User user = userRepository.findByUuid(uuid)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
@@ -70,16 +71,14 @@ public class ReviewServiceImpl implements ReviewService {
     @Override
     @Transactional
     public ReviewSingleResponseDto likeReview(UUID uuid, Long reviewId) {
-
         Review review = reviewRepository.findById(reviewId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 리뷰입니다."));
 
         User user = userRepository.findByUuid(uuid)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
-        Long deleted = reviewLikeRepository.deleteByIdUserIdAndIdReviewId(user.getPk(),reviewId);
-        //삭제가 되지 않는다면 저장
-        if(deleted == null ||deleted==0L){
 
+        Long deleted = reviewLikeRepository.deleteByIdUserIdAndIdReviewId(user.getPk(), reviewId);
+        if (deleted == null || deleted == 0L) {
             ReviewLike reviewLike = ReviewLike.builder()
                     .user(user)
                     .review(review)
@@ -94,17 +93,17 @@ public class ReviewServiceImpl implements ReviewService {
     public ReviewBulkResponseDto deleteReview(UUID uuid, Long reviewId) {
         User user = userRepository.findByUuid(uuid)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
-        Review review = reviewRepository.findById(reviewId).
-                orElseThrow(() -> new IllegalArgumentException("존재하지 않는 리뷰입니다."));
+        Review review = reviewRepository.findById(reviewId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 리뷰입니다."));
         if (!Objects.equals(user.getPk(), review.getUser().getPk())) {
             throw new IllegalArgumentException("삭제 권한이 없습니다.");
         }
-        // 1. 댓글 좋아요 삭제
+
         reviewLikeRepository.deleteAllByReviewId(reviewId);
-        // 3. 댓글 삭제
         reviewRepository.delete(review);
+
         Long boardId = review.getBoard().getBoardId();
-        return buildReviewBulkResponse(user, boardId);
+        return buildReviewBulkResponse(user, boardId, 0, "latest");
     }
 
     @Override
@@ -124,13 +123,17 @@ public class ReviewServiceImpl implements ReviewService {
         return buildReviewSingleResponse(user, requestDto.getReviewId());
     }
 
+    private ReviewBulkResponseDto buildReviewBulkResponse(User user, Long boardId, Integer page, String sort) {
+        int safePage = Math.max(page != null ? page : 0, 0);
 
-    private ReviewBulkResponseDto buildReviewBulkResponse(User user, Long boardId) {
-        List<Review> reviews = reviewRepository.findAllWithUserByBoardId(boardId);
+        Slice<Review> reviewSlice = fetchReviewSlice(boardId, safePage, sort);
+        List<Review> reviews = reviewSlice.getContent();
 
         if (reviews.isEmpty()) {
             return ReviewBulkResponseDto.builder()
                     .reviewList(List.of())
+                    .hasNext(false)
+                    .hasPrev(false)
                     .build();
         }
 
@@ -159,7 +162,28 @@ public class ReviewServiceImpl implements ReviewService {
 
         return ReviewBulkResponseDto.builder()
                 .reviewList(reviewList)
+                .hasNext(reviewSlice.hasNext())
+                .hasPrev(reviewSlice.hasPrevious())
                 .build();
+    }
+
+    private Slice<Review> fetchReviewSlice(Long boardId, int safePage, String sortType) {
+        String normalizedSort = (sortType == null || sortType.isBlank()) ? "latest" : sortType;
+
+        return switch (normalizedSort) {
+            case "likes" -> {
+                Pageable pageable = PageRequest.of(safePage, DEFAULT_PAGE_SIZE);
+                yield reviewRepository.findSliceOrderByLikesWithUserByBoardId(boardId, pageable);
+            }
+            default -> {
+                Sort sort = Sort.by(
+                        Sort.Order.desc("createdAt"),
+                        Sort.Order.desc("reviewId")
+                );
+                Pageable pageable = PageRequest.of(safePage, DEFAULT_PAGE_SIZE, sort);
+                yield reviewRepository.findSliceWithUserByBoardId(boardId, pageable);
+            }
+        };
     }
 
     private ReviewSingleResponseDto buildReviewSingleResponse(User user, Long reviewId) {
@@ -188,5 +212,4 @@ public class ReviewServiceImpl implements ReviewService {
                 .iLike(likeByMe)
                 .build();
     }
-
 }

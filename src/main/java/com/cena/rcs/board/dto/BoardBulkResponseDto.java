@@ -15,4 +15,6 @@ import java.util.List;
 @Builder
 public class BoardBulkResponseDto {
     private List<BoardSingleResponseDto> boardList;
+    private Boolean hasPrev;
+    private Boolean hasNext;
 }

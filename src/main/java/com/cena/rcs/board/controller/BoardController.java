@@ -30,8 +30,10 @@ public class BoardController {
     @GetMapping("/")
     public ResponseEntity<BoardBulkResponseDto> getContents(
             @AuthenticationPrincipal UUID uuid,
-            @RequestParam("categoryId") Long categoryId) {
-        return ResponseEntity.ok(boardService.getContentsByCategory(uuid, categoryId));
+            @RequestParam("categoryId") Long categoryId,
+            @RequestParam(value = "page", defaultValue = "0") Integer page,
+            @RequestParam(value = "sort", defaultValue = "latest") String sort) {
+        return ResponseEntity.ok(boardService.getContentsByCategory(uuid, categoryId,page,sort));
     }
     @Operation(summary = "게시물 생성", description = "게시물을 생성합니다.")
     @ApiResponses({

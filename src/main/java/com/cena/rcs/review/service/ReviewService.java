@@ -9,7 +9,7 @@ import java.util.UUID;
 
 public interface ReviewService {
 
-    ReviewBulkResponseDto getContens(UUID uuid, Long boardId);
+    ReviewBulkResponseDto getContens(UUID uuid, Long boardId,Integer page,String sort);
 
     ReviewSingleResponseDto createReview(UUID uuid, MakeReviewRequestDto requestDto);
     ReviewSingleResponseDto likeReview(UUID uuid,Long reviewId);
