@@ -45,7 +45,7 @@ public class BoardServiceImpl implements BoardService {
 
     @Override
     @Transactional
-    public BoardSingleResponseDto createContent(UUID uuid, MakeBoardRequestDto requestDto) {
+    public BoardDetailResponseDto createContent(UUID uuid, MakeBoardRequestDto requestDto) {
         Category category = categoryRepository.findById(requestDto.getCategoryId())
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 카테고리입니다."));
 
@@ -63,20 +63,20 @@ public class BoardServiceImpl implements BoardService {
 
         boardRepository.save(content);
 
-        return buildBoardSingleResponse(user, content.getBoardId());
+        return buildBoardDetailResponse(user, content.getBoardId());
     }
 
     @Override
-    public BoardSingleResponseDto getContentDetail(UUID uuid, Long boardId) {
+    public BoardDetailResponseDto getContentDetail(UUID uuid, Long boardId) {
         User user = userRepository.findByUuid(uuid)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
 
-        return buildBoardSingleResponse(user, boardId);
+        return buildBoardDetailResponse(user, boardId);
     }
 
     @Override
     @Transactional
-    public BoardSingleResponseDto updateContent(UUID uuid, BoardUpdateRequestDto requestDto) {
+    public BoardDetailResponseDto updateContent(UUID uuid, BoardUpdateRequestDto requestDto) {
         Category category = categoryRepository.findById(requestDto.getCategoryId())
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 카테고리입니다."));
 
@@ -97,12 +97,12 @@ public class BoardServiceImpl implements BoardService {
             board.updatePicture(newPicturePath);
             imageStorageService.delete(oldPicturePath);
         }
-        return buildBoardSingleResponse(user, requestDto.getBoardId());
+        return buildBoardDetailResponse(user, requestDto.getBoardId());
     }
 
     @Override
     @Transactional
-    public BoardSingleResponseDto likeContent(UUID uuid, Long boardId) {
+    public BoardDetailResponseDto likeContent(UUID uuid, Long boardId) {
         User user = userRepository.findByUuid(uuid)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
         Long deleted = boardLikeRepository.deleteByIdUserIdAndIdBoardId(user.getPk(), boardId);
@@ -116,7 +116,7 @@ public class BoardServiceImpl implements BoardService {
                     .build();
             boardLikeRepository.save(boardLike);
         }
-        return buildBoardSingleResponse(user, boardId);
+        return buildBoardDetailResponse(user, boardId);
     }
 
     @Override
@@ -178,7 +178,7 @@ public class BoardServiceImpl implements BoardService {
                     Long boardId = board.getBoardId();
                     Long likeCount = likeCountMap.getOrDefault(boardId, 0L);
                     Boolean likedByMe = likedBoardIds.contains(boardId);
-                    return toBoardContentDto(board, likeCount, likedByMe);
+                    return toBoardSingleDto(board, likeCount, likedByMe);
                 })
                 .toList();
 
@@ -189,7 +189,7 @@ public class BoardServiceImpl implements BoardService {
                 .build();
     }
 
-    private BoardSingleResponseDto buildBoardSingleResponse(User user, Long boardId) {
+    private BoardDetailResponseDto buildBoardDetailResponse(User user, Long boardId) {
         Board board = boardRepository.findByBoardId(boardId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 게시물입니다."));
 
@@ -201,16 +201,25 @@ public class BoardServiceImpl implements BoardService {
         long likeCount = likeCountObj != null ? likeCountObj : 0L;
         boolean likedByMe = Boolean.TRUE.equals(likedObj);
 
-        return toBoardContentDto(board, likeCount, likedByMe);
+        return toBoardDetailDto(board, likeCount, likedByMe);
     }
-
-    private BoardSingleResponseDto toBoardContentDto(Board board, long likeCount, boolean likedByMe) {
-        return BoardSingleResponseDto.builder()
+    private BoardDetailResponseDto toBoardDetailDto(Board board, long likeCount, boolean likedByMe) {
+        return BoardDetailResponseDto.builder()
                 .boardId(board.getBoardId())
                 .nickname(board.getUser().getNickName())
                 .content(board.getContents())
                 .title(board.getTitle())
                 .picture(board.getPicture())
+                .writeDate(board.getCreatedAt() != null ? board.getCreatedAt().toString() : null)
+                .like(likeCount)
+                .iLike(likedByMe)
+                .build();
+    }
+    private BoardSingleResponseDto toBoardSingleDto(Board board, long likeCount, boolean likedByMe) {
+        return BoardSingleResponseDto.builder()
+                .boardId(board.getBoardId())
+                .nickname(board.getUser().getNickName())
+                .title(board.getTitle())
                 .writeDate(board.getCreatedAt() != null ? board.getCreatedAt().toString() : null)
                 .like(likeCount)
                 .iLike(likedByMe)

@@ -6,7 +6,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-@Schema(description = "게시물 상세보기")
+@Schema(description = "게시물 단건")
 @Getter
 @NoArgsConstructor
 @AllArgsConstructor
@@ -15,8 +15,6 @@ public class BoardSingleResponseDto {
     private Long boardId;
     private String nickname;
     private String title;
-    private String content;
-    private String picture;
     private String writeDate;
     private Long like;
     private Boolean iLike;
