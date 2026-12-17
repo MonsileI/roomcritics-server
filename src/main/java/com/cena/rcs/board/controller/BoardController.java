@@ -42,14 +42,14 @@ public class BoardController {
             @ApiResponse(responseCode = "400", description = "잘못된 요청 파라미터")
     })
     @PostMapping(value = "/", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<BoardSingleResponseDto> createContent(
+    public ResponseEntity<BoardDetailResponseDto> createContent(
             @AuthenticationPrincipal UUID uuid,
             @Valid @ModelAttribute MakeBoardRequestDto requestDto) {
         return ResponseEntity.ok(boardService.createContent(uuid, requestDto));
     }
     @Operation(summary = "게시물 상세 조회", description = "게시물 ID로 단건 상세 정보를 조회합니다.")
     @GetMapping("/{boardId}")
-    public ResponseEntity<BoardSingleResponseDto> getContentDetail(
+    public ResponseEntity<BoardDetailResponseDto> getContentDetail(
             @AuthenticationPrincipal UUID uuid,
             @PathVariable("boardId") Long boardId) {
         return ResponseEntity.ok(boardService.getContentDetail(uuid, boardId));
@@ -73,7 +73,7 @@ public class BoardController {
             @ApiResponse(responseCode = "400", description = "잘못된 요청 파라미터")
     })
     @PutMapping("/")
-    public ResponseEntity<BoardSingleResponseDto> updateContent(
+    public ResponseEntity<BoardDetailResponseDto> updateContent(
             @AuthenticationPrincipal UUID uuid,
             @Valid @RequestBody BoardUpdateRequestDto requestDto) {
         return ResponseEntity.ok(boardService.updateContent(uuid, requestDto));
@@ -85,7 +85,7 @@ public class BoardController {
             @ApiResponse(responseCode = "400", description = "잘못된 요청 파라미터")
     })
     @PostMapping("/{boardId}/like")
-    public ResponseEntity<BoardSingleResponseDto> likeContent(
+    public ResponseEntity<BoardDetailResponseDto> likeContent(
             @AuthenticationPrincipal UUID uuid,
             @PathVariable("boardId") Long boardId) {
         return ResponseEntity.ok(boardService.likeContent(uuid,boardId));
