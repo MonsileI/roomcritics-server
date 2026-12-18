@@ -1,11 +1,9 @@
 package com.cena.rcs.review.controller;
 
+import com.cena.rcs.board.dto.BoardDetailResponseDto;
 import com.cena.rcs.board.dto.BoardSingleResponseDto;
 import com.cena.rcs.board.dto.BoardUpdateRequestDto;
-import com.cena.rcs.review.dto.MakeReviewRequestDto;
-import com.cena.rcs.review.dto.ReviewBulkResponseDto;
-import com.cena.rcs.review.dto.ReviewSingleResponseDto;
-import com.cena.rcs.review.dto.ReviewUpdateRequestDto;
+import com.cena.rcs.review.dto.*;
 import com.cena.rcs.review.service.ReviewService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -38,15 +36,24 @@ public class ReviewController {
             @RequestParam("boardId") Long boardId,
             @RequestParam(value = "page", defaultValue = "0") Integer page,
             @RequestParam(value = "sort", defaultValue = "latest") String sort) {
-        return ResponseEntity.ok(reviewService.getContens(uuid, boardId,page,sort));
+        return ResponseEntity.ok(reviewService.getContents(uuid, boardId,page,sort));
     }
+
+    @Operation(summary = "리뷰 상세 조회", description = "리뷰를 ID로 단건 상세 정보를 조회합니다.")
+    @GetMapping("/{reviewId}")
+    public ResponseEntity<ReviewDetailResponseDto> getContentDetail(
+            @AuthenticationPrincipal UUID uuid,
+            @PathVariable("reviewId") Long reviewId) {
+        return ResponseEntity.ok(reviewService.getContentDetail(uuid, reviewId));
+    }
+
     @Operation(summary = "리뷰 생성", description = "리뷰를 생성합니다.")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "생성 성공"),
             @ApiResponse(responseCode = "400", description = "잘못된 요청 파라미터")
     })
     @PostMapping("/")
-    public ResponseEntity<ReviewSingleResponseDto> createReview(
+    public ResponseEntity<ReviewDetailResponseDto> createReview(
             @AuthenticationPrincipal UUID uuid,
             @Valid @RequestBody MakeReviewRequestDto requestDto) {
         return ResponseEntity.ok(reviewService.createReview(uuid, requestDto));
@@ -58,7 +65,7 @@ public class ReviewController {
             @ApiResponse(responseCode = "400", description = "잘못된 요청 파라미터")
     })
     @PostMapping("/{reviewId}/like")
-    public ResponseEntity<ReviewSingleResponseDto> likeReview(
+    public ResponseEntity<ReviewDetailResponseDto> likeReview(
             @AuthenticationPrincipal UUID uuid,
             @PathVariable("reviewId") Long reviewId) {
         return ResponseEntity.ok(reviewService.likeReview(uuid,reviewId));
@@ -70,7 +77,7 @@ public class ReviewController {
             @ApiResponse(responseCode = "400", description = "잘못된 요청 파라미터")
     })
     @PutMapping("/")
-    public ResponseEntity<ReviewSingleResponseDto> updateContent(
+    public ResponseEntity<ReviewDetailResponseDto> updateContent(
             @AuthenticationPrincipal UUID uuid,
             @Valid @RequestBody ReviewUpdateRequestDto requestDto) {
         return ResponseEntity.ok(reviewService.updateContent(uuid, requestDto));
