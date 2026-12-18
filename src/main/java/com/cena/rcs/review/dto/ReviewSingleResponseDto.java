@@ -13,10 +13,7 @@ import lombok.NoArgsConstructor;
 @Builder
 public class ReviewSingleResponseDto {
     private Long reviewId;
-    private String nickname;
     private String shortReview;
-    private String longReview;
-    private String writeDate;
     private Long like;
     private Boolean iLike;
 }
